@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MegaMoE · 不同 BS 下的 EP 扩展与计算波次</title>
+<style>
+:root{--ink:#172e35;--muted:#4c676e;--edge:#c9d7d7;--teal:#00796e;--rust:#a94b22;--paper:#f6f8f5}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:46px 5vw 54px}header{border-top:4px solid var(--ink);padding:22px 0 18px}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4.3vw,54px);line-height:1.2;letter-spacing:-.045em;margin:9px 0 13px}h2{font-size:24px;letter-spacing:-.025em;margin:8px 0}h3{font-size:20px}.eyebrow,.mono,output{font-family:Consolas,"Microsoft YaHei",monospace;font-variant-numeric:tabular-nums}.eyebrow{font-size:13px;letter-spacing:.07em;color:var(--muted)}section{margin-top:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card,.panel{border:1px solid var(--edge);border-radius:12px;background:white;padding:22px}.card{border-top:4px solid var(--c)}.a{--c:var(--teal);--light:#dceee9}.b{--c:var(--rust);--light:#f8e5d8}.card h3,.card strong,.track strong{color:var(--c)}.shapeArea{height:166px;display:flex;align-items:center;justify-content:center;margin:10px 0}.tile{background:repeating-linear-gradient(135deg,#fff 0 5px,var(--light) 5px 8px);border:1px solid var(--c);position:relative;overflow:hidden}.tile.wide{width:144px;height:72px}.tile.tall{width:72px;height:144px}.tile:before{content:"";position:absolute;inset:0 0 25%;background:var(--c)}.tile span{position:absolute;top:24%;width:100%;text-align:center;color:#fff;font-weight:650;font-size:13px}.small{color:var(--muted);font-size:14px}.legend{margin:8px 0}.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toggle{display:flex;gap:3px;border-radius:8px;background:#e6edeb;padding:3px}button{font:inherit;border:0;cursor:pointer;border-radius:6px;background:#e8efec;color:var(--ink);padding:5px 12px}button[aria-pressed=true],#play{background:var(--ink);color:white}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3e80cc;outline-offset:2px}.track{margin-top:18px}.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.bar{display:grid;gap:2px;margin:5px 0 0;height:22px}.bar i{background:var(--light);border-radius:2px}.bar i.on{background:var(--c)}.slider{display:flex;gap:12px;align-items:center;margin:24px 0 6px}.slider input{flex:1;min-width:60px;accent-color:var(--ink)}#readout{min-width:55px;text-align:right}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:9px 6px;border-bottom:1px solid var(--edge)}td:first-child,th:first-child{text-align:left}tbody tr:last-child{font-weight:650}.foot{border-top:1px solid var(--edge);padding-top:15px;margin-top:20px}.panel p+p{margin-top:10px}a{color:#08695f;overflow-wrap:anywhere}.note{margin-top:13px}.links{padding-left:20px}summary{cursor:pointer} @media(max-width:620px){main{padding:22px 14px}h2{font-size:21px}.card,.panel{padding:14px}.grid{gap:8px}.shapeArea{height:145px}.tile.wide{width:112px;height:56px}.tile.tall{width:56px;height:112px}.card p,.card .mono{font-size:14px}.row{font-size:14px}td,th{font-size:14px}.slider{gap:6px}}
+.memmap{display:grid;grid-template-columns:3fr 3fr 1fr 1fr;gap:2px;margin:16px 0 8px}.memmap span{text-align:center;padding:8px 0;background:#d6eae5;color:#174940;font:600 14px/1.5 Consolas,sans-serif}.memmap span:nth-child(2){background:#c3dbe3;color:#244a5a}.memmap span:nth-child(n+3){background:#eae2d6;color:#544834}.memflow{display:grid;grid-template-columns:minmax(190px,1fr) minmax(190px,1fr);gap:18px;align-items:center;margin:18px 0}.microgrid{display:grid;gap:3px;height:120px}.microgrid span{display:grid;place-items:center;background:#e2eee9;border:1px solid #aac9be;color:#254f45;font:600 13px Consolas,sans-serif}.microgrid.split span{background:#f6e6d8;border-color:#d8af92;color:#753f20}.memtable th,.memtable td{vertical-align:top}.memtable th:first-child{white-space:nowrap}.memtable td{text-align:left}.memtable th{text-align:left}.memtable td:last-child{font-weight:400}.memtable tbody tr:last-child{font-weight:400}.memtable td b{white-space:nowrap}@media(max-width:620px){.memflow{grid-template-columns:1fr}.memtable th,.memtable td{font-size:13px}.memmap span{font-size:12px}}
+.matrix{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;margin:14px 0}.matrix>*{align-self:stretch;text-align:center}.matrix .axis{font-weight:650;padding:7px 0;align-self:center}.matrix button{border:2px solid transparent;padding:8px 2px;font-weight:650;font-variant-numeric:tabular-nums}.gain{background:#e0f1e9;color:#15593f}.loss{background:#f8e8db;color:#83401f}.matrix button[aria-pressed=true]{border-color:var(--ink);color:white;background:var(--ink)}.casecards{margin-top:12px}.casecards article{min-width:0}.casecards p{margin:6px 0}.metric{font:650 28px/1.2 Consolas,monospace}.wavegrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;margin:8px 0}.wavegrid i{height:9px;background:#dfe7e3}.wavegrid i.used{background:var(--c)}.casecards h4{font-size:16px;margin:14px 0 4px}.casecards .card{padding:16px}.blockstrip{display:flex;gap:4px;flex-wrap:wrap}.expertpack{display:flex;gap:1px;background:white;border:1px solid var(--c);padding:2px}.expertpack i{display:block;width:8px;height:12px;background:var(--c)}.explain{border-left:3px solid var(--teal);padding:4px 12px;margin:14px 0}.phaseTable td,.phaseTable th{text-align:center}.phaseTable td:first-child,.phaseTable th:first-child{text-align:left}@media(max-width:620px){.matrix{font-size:12px;gap:2px}.matrix button{font-size:12px}.casecards .card{padding:10px}.wavegrid{gap:1px}.casecards{gap:5px}.metric{font-size:21px}.phaseTable th,.phaseTable td{font-size:12px}}
+.tilemap{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;margin:8px 0}.tilemap i{height:8px;background:var(--light);border:1px solid var(--c)}.tilemap i:first-child{background:var(--c)}.ksteps{display:grid;gap:1px;margin:8px 0}.ksteps i{height:12px;background:var(--c)}.ksteps i:nth-child(even){opacity:.65}.casecards .axisline{margin-top:14px}
+#estimate .estimateBand th{text-align:left;background:#e7eeeb;color:#23483e;padding:8px;font-size:14px}
+</style>
+<main>
+<header><div class="eyebrow">Ascend MegaMoE　/　EP32 · EP64 · EP128</div>
+<h1>同样扩一倍 EP，<br>为什么有时更快，有时更慢？</h1>
+<p>固定每卡 BS，选中一个实测结果，观察同一批 routed 工作如何重新分给专家、M 块和 32 个计算核。</p></header>
+<section class="panel" id="estimate"><h2>固定 BS，对比两个 EP 的每卡时延与轮次</h2>
+<p class="small">Ascend 950DT · 原测试模型 · low_latency 开启 · RMSNorm 关闭。时延口径为整个融合算子的单 rank 调用 P50。表中任务与轮次统计 routed Linear1。</p>
+<div class="controls" style="margin:14px 0"><label>每卡 BS <input id="estBS" type="number" min="1" max="128" step="1" value="24" style="width:5em;font:inherit"></label><label>基准 EP <select id="estEP"><option>16</option><option>32</option><option selected>64</option><option>128</option></select></label><label>对比 EP <select id="estCompare"><option>16</option><option>32</option><option>64</option><option selected>128</option></select></label><label>路由 <select id="estRoute"><option value="forced">强均 forced</option><option value="normal">正常 normal</option></select></label></div>
+<div id="estBody" aria-live="polite"></div></section>
+<section class="panel" aria-label="扩 EP 对照">
+<div class="controls"><h2>扩 EP 前后的时延差</h2><div class="toggle" role="group" aria-label="实测路由"><button id="forcedRoute" aria-pressed="true">强均 forced</button><button id="normalRoute" aria-pressed="false">正常 normal</button></div></div>
+<p class="small">MegaMoE P50 · RMSNorm 关闭 · 不含 gate · 单位 µs。每格为扩 EP 后减去扩 EP 前，负值表示更快。</p>
+<div class="matrix" id="cases"></div>
+<h3 id="caseTitle"></h3><p id="caseResult" aria-live="polite"></p>
+<div class="grid casecards" id="caseCards"></div>
+<p class="small">上图按完全均衡负载推算。每个小框代表一个专家，框内每条代表一个 M 块。波次图中每行 32 格，实色格是一个 Linear1 的 (M, N) 任务。实际调度分两个局部域，并穿插共享专家和 Linear2；图中波次用于比较任务数量。</p>
+<h3 style="margin-top:18px">沿同一个专家块，看三次交接</h3>
+<table class="phaseTable"><thead id="phaseHead"></thead><tbody id="phaseBody"></tbody></table>
+<p class="explain" id="caseWhy"></p><p class="small" id="caseLimit"></p>
+</section>
+<section class="panel" id="tiling"><h2>一个 L1 块，怎样拆给 L0 做乘加？</h2>
+<p>以 Linear1 为例。一个任务负责输出矩阵的一块：<b>M 是 token 行，N 是输出列，K 是要累加的输入通道</b>。输出块最多 256 行、256 列；5120 个输入通道沿 K 每 256 个一组搬入 L1。L0 再把这一组切成矩阵指令能消费的小块。</p>
+<h3 style="margin-top:18px">L1 · 每个 AIC 有 512 KiB</h3>
+<div class="memmap" aria-label="L1 空间分布：激活 192 KiB，权重 192 KiB，两组量化缩放因子各 64 KiB"><span>A · 192 KiB</span><span>B · 192 KiB</span><span>64 KiB</span><span>64 KiB</span></div>
+<p>激活 A 的一个槽最多装 <b>256 行 × 256 K × 1 B = 64 KiB</b>；权重 B 的一个槽装 <b>256 列 × 256 K × 1 B = 64 KiB</b>。A、B 各留 3 个槽，供连续 K 块轮转。最后两段存 A、B 的量化缩放因子，各 4 × 16 KiB。共享和路由专家复用 B 区。</p>
+<p class="small">图中是预留容量。96 行和 192 行任务使用相同的 L1 槽布局，搬 A 时传入实际有效行数。此实现取 BLOCK_K = L0A 容量字节数 ÷ BLOCK_M = 65536 ÷ 256 = 256，再用上面的布局检查 L1 能否容纳全部槽。</p>
+<div class="controls" style="margin-top:22px"><h3>L0 · 选择同一 L1 块的切法</h3><div class="toggle" role="group" aria-label="选择有效行数"><button id="m96" aria-pressed="true">96 行</button><button id="m192" aria-pressed="false">192 行</button></div></div>
+<div class="memflow"><div><b>一个权重块 B 的 N × K 切片</b><div class="small">横向 256 K，纵向 256 个输出列。每格对应一次 MAD 使用的 B 子块。</div></div><div id="micro" class="microgrid" aria-live="polite"></div></div>
+<table class="memtable"><thead><tr><th>每核容量</th><th>当前模板的容量核算</th></tr></thead><tbody><tr><th>L0A · 64 KiB</th><td id="la"></td></tr><tr><th>L0B · 64 KiB</th><td id="lb"></td></tr><tr><th>L0C · 256 KiB</th><td id="lc"></td></tr></tbody></table>
+<p class="note" id="microcount"></p>
+<p class="small">L0A、L0B 各分两个 32 KiB 槽，用来交替装载和计算。源码按模板高度定 MAD_K，并把 MAD_N 限制在 128 列。L0C 单独保存 FP32 累加结果，在遍历 K 时反复更新同一输出块。上表的 L0C 数字按模板高度和完整 256 列核算容量上限。</p></section>
+<section><h2>同一个 L0A 缓冲槽，两种切法</h2>
+<p class="small legend">按同一比例绘制。高度表示行数 M，宽度表示一次处理的通道数 K。实色是有效行，斜纹是模板高度余量。输入为 FP8，每元素 1 字节。</p>
+<div class="grid"><article class="card a"><h3>EP64 · 96 行</h3><p class="small">有效行 ≤ 128，选 128 行模板</p><div class="shapeArea"><div class="tile wide"><span>96 行</span></div></div><p class="mono">128 行 × <strong>256 K</strong> = 32 KiB</p></article>
+<article class="card b"><h3>EP128 · 192 行</h3><p class="small">有效行 &gt; 128，选 256 行模板</p><div class="shapeArea"><div class="tile tall"><span>192 行</span></div></div><p class="mono">256 行 × <strong>128 K</strong> = 32 KiB</p></article></div>
+<p class="small note">L0A 共 64 KiB，双缓冲分成两个槽。内核按模板高度确定 K 步长，MAD 实际传入按 16 对齐的有效行数。图中 96 / 192 行来自完全均衡示例。</p></section>
+<section class="panel"><div class="controls"><h2>走完同一条 K 轴</h2><div class="toggle" aria-label="选择计算阶段"><button id="l1" aria-pressed="true">Linear1</button><button id="l2" aria-pressed="false">Linear2</button></div></div>
+<p id="equation"></p>
+<div class="track a"><div class="row"><b>96 行 · 每步 256 K</b><strong id="countA"></strong></div><div class="bar" id="barA" aria-hidden="true"></div></div>
+<div class="track b"><div class="row"><b>192 行 · 每步 128 K</b><strong id="countB"></strong></div><div class="bar" id="barB" aria-hidden="true"></div></div>
+<div class="slider"><button id="play">播放</button><label for="step">K 步</label><input type="range" id="step" min="0" max="40" value="1"><output for="step" id="readout"></output></div>
+<p class="small">每推进一步，两行各完成一段 K，走完的一行停在终点。横轴表示通道覆盖量，动画速度不代表硬件耗时。每个 K 步还要覆盖两个 128 列的 N 子块。</p></section>
+<section class="panel"><h2>切回整卡，为什么不能把时延也乘二？</h2>
+<p>BS16 时每卡有 96 个输入 token，top-6 产生 576 条路由。完全均衡时，每卡接收 576 行；EP64 分给 6 个专家，EP128 分给 3 个专家。</p>
+<table><thead><tr><th>Linear1 · routed 部分</th><th>EP64</th><th>EP128</th></tr></thead><tbody>
+<tr><td>专家块 × 每块有效行</td><td>6 × 96</td><td>3 × 192</td></tr>
+<tr><td>每专家块的 N 块数</td><td>18</td><td>18</td></tr>
+<tr><td>每个 (M, N) 任务的 K 步</td><td>20</td><td>40</td></tr>
+<tr><td>每卡所有任务的 K 步之和</td><td>6 × 18 × 20 = 2160</td><td>3 × 18 × 40 = 2160</td></tr></tbody></table>
+<p class="note">差别在任务何时能开算和交接。dispatch 按 M 块发布就绪，EP128 的典型首块要备齐 192 行，EP64 为 96 行。Linear1 的结果也按最多 128 行一段交给 AIV1，96 行块一次交付，192 行块分成 128 + 64 两段。</p>
+<p><b>实测</b>　BS16、强均路由、RMSNorm 关闭时，MegaMoE P50 为 98.29 → 119.52 µs。上图能解释任务形状变化；这 21.23 µs 分别有多少来自首块等待、计算和回送，还缺 BS16 的分阶段计时。</p></section>
+<details class="foot"><summary>核对源码与实测数据</summary><ul class="links">
+<li><a href="file:///D:/2.Code/4.Low_latency/DeepGEMM-Ascend/deep_gemm/include/deep_gemm/common.hpp">common.hpp</a> 第 74 行，L0A 容量。</li>
+<li><a href="file:///D:/2.Code/4.Low_latency/DeepGEMM-Ascend/deep_gemm/include/deep_gemm/mega_moe.hpp">mega_moe.hpp</a> 第 21–31 行，双缓冲和 MAD_K 公式；第 610、644、656、680、715 行，块就绪、K/N 循环、分段写回与模板选择。</li>
+<li><a href="file:///D:/2.Code/4.Low_latency/result/all_calls_summary_merged.csv">逐调用汇总 CSV</a>，筛选 main-g1、tokens_per_rank=96、forced、off、moe_us。</li></ul></details>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const measuredP50={"16":{"forced":{"1":173.8365,"2":183.131,"4":184.361,"8":185.902,"16":189.166,"32":209.2555,"40":236.8595,"48":255.635,"56":272.944,"64":273.281,"72":300.5455,"80":328.6885,"128":510.264},"normal":{"1":174.09,"2":183.0535,"4":184.3195,"8":185.9125,"16":189.3805,"32":209.9295,"40":231.825,"48":267.805,"56":288.597,"64":313.691,"72":358.231,"80":392.918,"128":558.1755}},"32":{"forced":{"1":103.593,"2":104.587,"4":105.455,"8":107.078,"16":111.793,"32":150.158,"40":184.6865,"48":217.299,"56":243.2095,"64":268.495,"72":296.7795,"80":340.9485,"128":505.234},"normal":{"1":103.362,"2":104.6015,"4":105.532,"8":107.185,"16":120.353,"32":185.5205,"40":222.1195,"48":258.168,"56":282.408,"64":313.567,"72":347.9965,"80":388.8215,"128":584.194}},"64":{"forced":{"1":67.272,"2":67.7,"4":69.234,"8":73.11,"16":98.289,"32":169.1615,"40":198.78,"48":223.561,"56":247.02,"64":274.259,"72":305.039,"80":338.493,"128":507.3295},"normal":{"1":66.9795,"2":67.854,"4":70.676,"8":83.1845,"16":124.7995,"32":195.3505,"40":245.73,"48":274.118,"56":310.945,"64":338.551,"72":378.783,"80":430.436,"128":655.099}},"128":{"forced":{"1":51.3105,"2":53.784,"4":58.47,"8":77.937,"16":119.519,"32":173.206,"40":205.208,"48":225.685,"56":257.832,"64":282.1165,"72":313.3595,"80":341.0085,"128":514.3555},"normal":{"1":51.646,"2":55.8455,"4":67.717,"8":104.897,"16":146.3425,"32":235.247,"40":275.8945,"48":324.265,"56":372.451,"64":408.6455,"72":453.1835,"80":496.9575,"128":781.4755}}};
+function idealBlocks(bs,ep){
+  const experts=384/ep, routedRows=bs*36, histogram=new Map();
+  for(let e=0;e<experts;e++){
+    const m=Math.floor(routedRows/experts)+(e<routedRows%experts?1:0);
+    const n=Math.ceil(m/256),fracs=Math.ceil(m/16);let used=0;
+    for(let b=0;b<n;b++){
+      const rows=Math.min(m-used,16*(Math.floor(fracs/n)+(b<fracs%n?1:0)));
+      histogram.set(rows,(histogram.get(rows)||0)+1);used+=rows;
+    }
+  }
+  return [...histogram].sort((a,b)=>a[0]-b[0]);
+}
+function linearAt(x,a,b,curve){return curve[a]+(curve[b]-curve[a])*(x-a)/(b-a)}
+function estimateCase(bs,ep,route){
+  const curve=measuredP50[ep][route],xs=Object.keys(curve).map(Number).sort((a,b)=>a-b);
+  const i=xs.findIndex(x=>x>=bs),exact=bs===xs[i],a=xs[i-1],b=xs[i];
+  const t=exact?curve[bs]:linearAt(bs,a,b,curve);
+  const errors=xs.slice(1,-1).map((x,j)=>Math.abs(linearAt(x,xs[j],xs[j+2],curve)-curve[x])/curve[x]*100).sort((a,b)=>a-b);
+  const hist=idealBlocks(bs,ep);
+  const blocks=hist.reduce((sum,[,n])=>sum+n,0);
+  const tasks=blocks*18, waves=Math.ceil(tasks/32);
+  const total=hist.reduce((sum,[m,n])=>sum+n*18*5120/(m<=128?256:128),0);
+  return {ep,t,exact,tasks,waves,total,hist,blockCount:blocks,blocks:hist.map(([m,c])=>c+' 块 × '+m+' 行').join('，'),
+    calibration:(exact?'取自本地逐调用汇总。':'由 BS'+a+'（'+curve[a].toFixed(2)+' µs）与 BS'+b+'（'+curve[b].toFixed(2)+' µs）线性插值。')+
+    '留出 11 个内部 BS 的相对误差中位数 '+errors[5].toFixed(1)+'%，最大 '+errors[10].toFixed(1)+'%。'};
+}
+function refreshEstimate(){
+  const bs=el('estBS').valueAsNumber,route=el('estRoute').value,body=el('estBody');
+  if(!Number.isInteger(bs)||bs<1||bs>128){body.textContent='请输入 1 至 128 的整数 BS。';return}
+  const pair=['estEP','estCompare'].map(id=>estimateCase(bs,+el(id).value,route));
+  const [base,other]=pair,d=other.t-base.t;
+  const row=(label,values)=>'<tr><th scope="row" style="text-align:left">'+label+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+  const header='<thead><tr><th>指标</th>'+pair.map(v=>'<th>EP'+v.ep+'</th>').join('')+'</tr></thead>';
+  const table=rows=>'<table>'+header+'<tbody>'+rows+'</tbody></table>';
+  const formula=(label,calc)=>row(label,pair.map(calc));
+  const band=title=>'<tr class="estimateBand"><th colspan="3">'+title+'</th></tr>';
+  const loadRows=
+    formula('输入行数 T = 6 × BS',()=> '6 × '+bs+' = '+6*bs)+
+    formula('平均每卡路由行数 R = T × top-k',()=>6*bs+' × 6 = '+36*bs)+
+    formula('本地专家数 E = 384 / EP',c=>'384 / '+c.ep+' = '+384/c.ep)+
+    formula('均衡时每专家平均 M = R / E',c=>36*bs+' / '+384/c.ep+' = '+36*bs/(384/c.ep))+
+    formula('每卡 M 块数 B = Σ专家 ⌈M / BLOCK_M⌉',c=>{
+      const e=384/c.ep,lo=Math.floor(36*bs/e),highCount=36*bs%e;
+      return [[e-highCount,lo],[highCount,lo+1]].filter(([n])=>n).map(([n,m])=>n+' × ⌈'+m+' / 256⌉').join(' + ')+' = '+c.blockCount;
+    })+formula('分块后 · 块数 × 有效行 m',c=>c.blocks);
+  const cubeRows=formula('baseM × baseK × baseN（模板）',c=>c.hist.map(([m])=>m+' 行 → '+(m<=128?'128 × 256 × 128':'256 × 128 × 128')).join('<br>'))+
+    formula('实际 MAD 的 M = ⌈m / 16⌉ × 16',c=>c.hist.map(([m])=>'⌈'+m+' / 16⌉ × 16 = '+16*Math.ceil(m/16)).join('<br>'));
+  const N=4608,K=5120;
+  const linearRows=
+      formula('N 块数 L = N / BLOCK_N',()=>N+' / 256 = '+N/256)+
+      formula('任务数 Q = B × L',c=>c.blockCount+' × '+N/256+' = '+c.tasks)+
+      formula('轮次 W = ⌈Q / 32⌉',c=>'⌈'+c.tasks+' / 32⌉ = '+c.waves)+
+      formula('每任务 K 步 S = K / baseK',c=>[...new Set(c.hist.map(([m])=>m<=128?256:128))].map(k=>K+' / '+k+' = '+K/k).join('<br>'))+
+      formula('总轮次（累计 K 步）= Σ（该类块数 × L × S）',c=>c.hist.map(([m,n])=>n+' × '+N/256+' × '+K/(m<=128?256:128)).join(' + ')+' = '+c.total)+
+      formula('Cube MAD 调用数 = 总轮次 × (BLOCK_N / baseN)',c=>c.total+' × (256 / 128) = '+c.total*2);
+  body.innerHTML=table(row(base.exact?'实测 P50':'插值估算 P50',pair.map(c=>c.t.toFixed(2)+' µs'))+
+    band('均衡分块 · 每专家按 16 行小片均分')+loadRows+
+    band('Cube 模板 · L0A、L0B 各有 64 KiB，各自分成两个缓冲槽<br><span style="font-weight:400">每槽 64 KiB ÷ 2 = 32 KiB = 32768 字节。FP8 每个元素占 1 字节，每槽可容纳 32768 个元素。</span>')+formula('L0A 推出 baseK = 单槽元素数 / baseM',c=>[...new Set(c.hist.map(([m])=>m<=128?128:256))].map(m=>'32768 / '+m+' = '+32768/m).join('<br>'))+formula('L0B 推出 baseN = min(128, 单槽元素数 / baseK)',c=>[...new Set(c.hist.map(([m])=>m<=128?256:128))].map(k=>'min(128, 32768 / '+k+') = 128').join('<br>'))+cubeRows+
+    band('Routed Linear1 · N = 2 × 2304 = 4608，K = 5120')+linearRows)+
+    '<p class="explain">'+(d===0?'两组 P50 相同。':'EP'+other.ep+' 比 EP'+base.ep+(d<0?' 快 ':' 慢 ')+Math.abs(d).toFixed(2)+' µs（'+Math.abs(d/base.t*100).toFixed(1)+'%）。')+'</p>'+
+    '<p class="small">一个任务计算同一专家的一块输出（一个 M 块 × 一个 N 块），沿完整 K 轴累加。轮次按 32 个 AIC 并行派工估算；总轮次累计所有任务的 K 步。每个 K 步沿 N 执行两次 MAD。</p>'+
+    '<details class="foot"><summary>时延来源与回测误差</summary>'+pair.map(c=>'<p>EP'+c.ep+'　'+c.calibration+'</p>').join('')+'</details>';
+}
+for(const id of ['estBS','estEP','estCompare','estRoute'])el(id).addEventListener('input',refreshEstimate);
+refreshEstimate();
+const batchSizes=[8,16,32,64];
+const latencies={
+  forced:{32:[107.078,111.793,150.158,268.495],64:[73.11,98.289,169.1615,274.259],128:[77.937,119.519,173.206,282.1165]},
+  normal:{32:[107.185,120.353,185.5205,313.567],64:[83.1845,124.7995,195.3505,338.551],128:[104.897,146.3425,235.247,408.6455]}
+};
+let chosenEP=64,chosenBS=16,route='forced';
+function balanced(ep,bs){
+  const experts=384/ep, expertRows=bs*6*6/experts, perExpert=Math.ceil(expertRows/256);
+  // The eight displayed cases split evenly into these block sizes.
+  const rows=expertRows/perExpert,blocks=experts*perExpert,tasks=blocks*18;
+  const k=rows<=128?256:128;
+  return {ep,experts,expertRows,perExpert,rows,blocks,tasks,waves:Math.ceil(tasks/32),baseK:k,steps:5120/k,k2:2304/k,total:tasks*5120/k};
+}
+function delta(ep,index,r){return latencies[r][ep*2][index]-latencies[r][ep][index]}
+function difference(n){return (n<0?'快 ':'慢 ')+Math.abs(n).toFixed(2)+' µs'}
+function card(v,cls){
+  let groups='',wave='';
+  for(let e=0;e<v.experts;e++)groups+='<span class="expertpack">'+ '<i></i>'.repeat(v.perExpert)+'</span>';
+  for(let t=0;t<v.waves*32;t++)wave+=t<v.tasks?'<i class="used"></i>':'<i></i>';
+  const fullWaves=Math.floor(v.tasks/32),remainder=v.tasks%32;
+  const lastWave=remainder
+    ? '前 '+fullWaves+' 波各 32 个任务，最后一波 '+remainder+' 个任务，空 '+(32-remainder)+' 格。'
+    : '共 '+fullWaves+' 个满波，每波 32 个任务。';
+  return `<article class="card ${cls}">
+    <h3>EP${v.ep}</h3><p class="metric">${v.blocks} 块 × ${v.rows} 行</p>
+    <p class="small">384 ÷ ${v.ep} = ${v.experts} 个本地专家，每专家 ${v.expertRows} 行</p>
+    <h4>${v.tasks} 个任务 · 理想 ${v.waves} 波</h4>
+    <p class="axisline"><b>M · 按专家切行，BLOCK_M = 256 行</b></p>
+    <p class="small">M 是单个专家收到的 ${v.expertRows} 行。每块最多装 256 行，块数向上取整。均衡时：</p>
+    <p>专家数 × ⌈M / BLOCK_M⌉<br>= ${v.experts} × ⌈${v.expertRows} / 256⌉ = <b>${v.blocks} 个 M 块</b></p>
+    <div class="blockstrip" aria-hidden="true">${groups}</div><p class="small">每框一个专家，框内 ${v.perExpert} 块，每块实际 ${v.rows} 行。</p>
+    <p class="axisline"><b>N · 横切输出列，BLOCK_N = 256 列</b></p>
+    <p class="small">Linear1 的 gate、up 各输出 2304 列，N = 4608。</p>
+    <p>N / BLOCK_N = 4608 / 256 = <b>18 个 N 块</b></p>
+    <div class="tilemap" aria-hidden="true">${'<i></i>'.repeat(v.tasks)}</div>
+    <p class="small">纵向 ${v.blocks} 个 M 块 × 横向 18 个 N 块 = <b>${v.tasks} 个任务</b>。深色第一格是一个任务，输出 ${v.rows} 行 × 256 列。</p>
+    <p class="axisline"><b>K · 同一格内累加，baseK = ${v.baseK} 通道</b></p>
+    <p class="small">放大深色格：每个输出值都要沿 K = 5120 个输入通道累加。这里 baseK 指 L0 的 MAD_K；L1 每次搬入 256 K。当前块有效 ${v.rows} 行，选 ${v.rows<=128?128:256} 行模板，32 KiB 的 L0A 槽每步可装 ${v.baseK} K。</p>
+    <p>K / baseK = 5120 / ${v.baseK} = <b>每任务 ${v.steps} 步</b></p>
+    <div class="ksteps" style="grid-template-columns:repeat(${v.steps},minmax(0,1fr))" aria-hidden="true">${'<i></i>'.repeat(v.steps)}</div>
+    <p class="small">每段覆盖 ${v.baseK} 个通道，${v.steps} 段依次累加到同一块输出。</p>
+    <p><b>理想波次</b>　${v.tasks} ÷ 32 向上取整 = <b>${v.waves}</b></p>
+    <div class="wavegrid" aria-hidden="true">${wave}</div>
+    <p class="small">每行代表 32 个 AIC，每核每波分配一个任务。${lastWave}</p>
+    <p><b>${v.total} 个 K 步</b><br><span class="small">${v.tasks} 个任务 × 每任务 ${v.steps} 步</span></p></article>`;
+}
+function renderComparison(){
+  const index=batchSizes.indexOf(chosenBS),before=balanced(chosenEP,chosenBS),after=balanced(chosenEP*2,chosenBS);
+  const matrix=el('cases');matrix.replaceChildren();
+  function label(s){const v=document.createElement('span');v.textContent=s;v.className='axis';matrix.append(v)}
+  label('扩 EP');batchSizes.forEach(bs=>label('BS'+bs));
+  for(const ep of [32,64]){
+    label(ep+' → '+ep*2);
+    batchSizes.forEach((bs,i)=>{const n=delta(ep,i,route),btn=document.createElement('button');btn.className=n<0?'gain':'loss';btn.textContent=(n>0?'+':'−')+Math.abs(n).toFixed(2);btn.setAttribute('aria-label','BS'+bs+' EP'+ep+'到'+ep*2+' '+difference(n));btn.setAttribute('aria-pressed',ep===chosenEP&&bs===chosenBS);btn.onclick=()=>{chosenBS=bs;chosenEP=ep;renderComparison();matrix.querySelector('[aria-pressed=true]').focus()};matrix.append(btn)});
+  }
+  el('forcedRoute').setAttribute('aria-pressed',route==='forced');el('normalRoute').setAttribute('aria-pressed',route==='normal');
+  el('caseTitle').textContent='BS'+chosenBS+' · EP'+before.ep+' → EP'+after.ep;
+  el('caseResult').textContent='实测 '+latencies[route][before.ep][index].toFixed(2)+' → '+latencies[route][after.ep][index].toFixed(2)+' µs，扩 EP 后'+difference(delta(chosenEP,index,route))+'。每卡输入 '+chosenBS*6+' 行，发出 '+chosenBS*36+' 条路由。';
+  el('caseCards').innerHTML=card(before,'a')+card(after,'b');
+  el('phaseHead').innerHTML='<tr><th>单块推进粒度</th><th>EP'+before.ep+'</th><th>EP'+after.ep+'</th></tr>';
+  const phases=[['Dispatch · 每个 AIV1 最多拉几行',v=>Math.ceil(v.rows/32)+' 行'],['Linear1 · 单个 N 块沿 K 的步数',v=>v.steps+' 步'],['SwiGLU · 每个 N 块交付几段',v=>Math.ceil(v.rows/128)+' 段'],['Linear2 · 单个 N 块沿 K 的步数',v=>v.k2+' 步']];
+  el('phaseBody').innerHTML=phases.map(([name,fmt])=>'<tr><td>'+name+'</td><td>'+fmt(before)+'</td><td>'+fmt(after)+'</td></tr>').join('');
+  let why;
+  if(before.steps<after.steps)why='任务数减半，但每个任务跨过 128 行分界，K 步数翻倍，整卡总 K 步持平。首个 routed 块要攒更多行才能放行，Linear1 的结果也分两段交付；这些变化可能让计算更晚启动或让通信更难被遮住。';
+  else if(before.rows===after.rows)why='每卡专家数减半，每专家 M 块数翻倍，抵消后每卡仍是相同数量的 '+before.rows+' 行块。图中各项轮次一致，实测差距要从实际专家负载、peer 等待等因素继续查。';
+  else if(route==='forced'&&delta(chosenEP,index,route)<0)why='扩 EP 后任务减少，每任务 K 步数相同，整卡少走 '+(before.total-after.total)+' 个 K 步。这给权重准备和任务交接留出了节省空间，与实测变快的方向一致。';
+  else why='任务变少，每任务 K 步数相同，整卡少走 '+(before.total-after.total)+' 个 K 步，实测却更慢。单块行数增大、首块准备及更多 peer 的完成等待都可能抵消收益，单凭波次数量无法解释这笔差值。';
+  el('caseWhy').textContent=why;
+  el('caseLimit').textContent='同一工况：强均 forced '+difference(delta(chosenEP,index,'forced'))+'，normal '+difference(delta(chosenEP,index,'normal'))+'。切换路由只替换实测时延；分块图始终采用均衡示例。K 步的工作量随有效行数变化，波次和 K 步都不能直接换算成 µs。';
+}
+el('forcedRoute').onclick=()=>{route='forced';renderComparison()};el('normalRoute').onclick=()=>{route='normal';renderComparison()};renderComparison();
+function showTile(rows){
+  const small=rows===96,m=small?128:256,k=32768/m,n=128;
+  el('m96').setAttribute('aria-pressed',small);el('m192').setAttribute('aria-pressed',!small);
+  const grid=el('micro');grid.style.gridTemplateColumns='repeat('+(256/k)+',1fr)';grid.classList.toggle('split',!small);
+  grid.replaceChildren(...Array.from({length:2*256/k},()=>{const cell=document.createElement('span');cell.textContent=n+' N × '+k+' K';return cell}));
+  el('la').textContent=m+' M × '+k+' K × 1 B = 32 KiB / 槽。实际有效 '+rows+' 行。';
+  el('lb').textContent=n+' N × '+k+' K × 1 B = '+(n*k/1024)+' KiB / 次，槽容量 32 KiB。同一片 A 配两片 B，分别计算前、后 128 列。';
+  el('lc').textContent=m+' M × 256 N × 4 B = '+(m*256*4/1024)+' KiB，容得下这一输出块的 FP32 累加结果。';
+  el('microcount').textContent='每个 L1 的 256 K 切成 '+(256/k)+' 个 K 步，每步算 2 个 N 子块。Linear1 单任务共 20 个 L1 K 块 × '+(256/k)+' 个 K 步 × 2 次 MAD = '+(40*256/k)+' 次 MAD。';
+}
+el('m96').onclick=()=>showTile(96);el('m192').onclick=()=>showTile(192);showTile(96);
+let channels=5120, timer=null;
+function stop(){clearInterval(timer);timer=null;el('play').textContent='播放'}
+function draw(){
+  const step=Number(el('step').value);
+  for(const [id,width] of [['A',256],['B',128]]){
+    const total=channels/width, done=Math.min(step,total), bar=el('bar'+id);
+    bar.style.gridTemplateColumns='repeat('+total+',1fr)';
+    bar.replaceChildren(...Array.from({length:total},(_,i)=>{const cell=document.createElement('i');if(i<done)cell.className='on';return cell}));
+    el('count'+id).textContent=done+' / '+total+' 步 · '+(done*width)+' K';
+  }
+  el('readout').textContent=step+' / '+el('step').max;
+}
+function select(k){
+  stop();channels=k;el('step').max=k/128;el('step').value=1;
+  el('l1').setAttribute('aria-pressed',k===5120);el('l2').setAttribute('aria-pressed',k===2304);
+  el('equation').textContent='K = '+k+'。96 行任务用 '+k+' ÷ 256 = '+k/256+' 步，192 行任务用 '+k+' ÷ 128 = '+k/128+' 步。';draw();
+}
+el('l1').onclick=()=>select(5120);el('l2').onclick=()=>select(2304);
+el('step').oninput=()=>{stop();draw()};
+el('play').onclick=()=>{if(timer){stop();return}const slider=el('step');if(slider.value===slider.max)slider.value=0;draw();el('play').textContent='暂停';timer=setInterval(()=>{slider.value=Number(slider.value)+1;draw();if(slider.value===slider.max)stop()},220)};
+select(5120);
+</script>
+</html>
